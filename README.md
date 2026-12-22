@@ -15,6 +15,7 @@ En lille, statisk side til at vise dine MeshCore-noder, gode ressourcer og dine 
 | `index.html` | Selve siden: titel, ordbogsopslag og sektionerne. |
 | `style.css` | Design og layout: farver, font, kort og foldeliste. |
 | `side.js` | Henter de tre lister og bygger dem på siden. |
+| `ikoner.js` | Ikoner til mærkerne ved ressourcer og projekter. |
 | `nodes.js` | Dine noder, vist som en foldeliste under **CH 01**. |
 | `ressourcer.js` | Links under **CH 02**, fx gode danske MeshCore-sider. |
 | `projekter.js` | Dine projekter under **CH 03**, fx repos på GitHub. |
@@ -45,7 +46,11 @@ const PROJEKTER = [
 ```
 
 - `navn` og `url` er påkrævet, `beskrivelse` er valgfri.
-- Mærket til venstre bliver automatisk M1, M2 … og P1, P2 …. Du kan selv bestemme det med `mærke: "GH"`.
+- Mærket til venstre kan være et ikon, et billede eller en kort tekst:
+  - `ikon: "github"` bruger et ikon fra `ikoner.js`: github, discord, facebook, youtube, instagram, mastodon, web, wiki, kort, radio, mesh eller kode. Ikonet får sidens grønne farve.
+  - `billede: "ikoner/logo.png"` bruger dit eget billede i dets egne farver.
+  - `mærke: "GH"` viser en kort tekst. Uden nogen af delene bliver mærket M1, M2 … og P1, P2 ….
+- Flere ikoner kan tilføjes i `ikoner.js`: kopiér `d="…"` fra en SVG på [Simple Icons](https://simpleicons.org) og tilføj en linje.
 - Er en liste tom, vises sektionen slet ikke.
 
 Fælles for alle tre: husk komma efter hver linje, og sæt `//` foran en linje for at skjule den. Listerne hentes frisk ved hvert besøg, så en rettelse vises med det samme.
@@ -56,8 +61,8 @@ Fælles for alle tre: husk komma efter hver linje, og sæt `//` foran en linje f
 
 ## Udgiv siden
 
-Upload `index.html`, `style.css`, `side.js`, de tre listefiler og mappen `fonts/` til dit webhotel, eller slå GitHub Pages til for repoet (Settings → Pages). Siden kan også åbnes direkte fra disken.
+Upload `index.html`, `style.css`, `side.js`, `ikoner.js`, de tre listefiler og mappen `fonts/` til dit webhotel, eller slå GitHub Pages til for repoet (Settings → Pages). Siden kan også åbnes direkte fra disken.
 
 ## Licens
 
-Koden er udgivet under [MIT-licensen](LICENSE), så du frit må bruge, ændre og dele den. Fonten Quicksand i `fonts/` har sin egen licens, [SIL Open Font License 1.1](fonts/OFL.txt).
+Koden er udgivet under [MIT-licensen](LICENSE), så du frit må bruge, ændre og dele den. Fonten Quicksand i `fonts/` har sin egen licens, [SIL Open Font License 1.1](fonts/OFL.txt). Logoerne i `ikoner.js` er fra [Simple Icons](https://simpleicons.org) (CC0) og tilhører de respektive mærker.

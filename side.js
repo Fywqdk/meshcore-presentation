@@ -2,7 +2,7 @@
 
 // listerne hentes frisk ved hvert besøg, så rettelser vises med det samme
 (function () {
-  var filer = ["nodes.js", "ressourcer.js", "projekter.js"];
+  var filer = ["ikoner.js", "nodes.js", "ressourcer.js", "projekter.js"];
   var mangler = filer.length;
   filer.forEach(function (fil) {
     var s = document.createElement("script");
@@ -19,6 +19,33 @@ function bygAlt() {
 }
 
 // links-lister (ressourcer og projekter); en tom liste skjuler hele sektionen
+// mærket til venstre: et billede, et ikon fra ikoner.js eller en kort tekst
+function mærke(d, standard) {
+  var m = document.createElement("span");
+  m.className = "mem";
+  var ikoner = typeof IKONER !== "undefined" ? IKONER : {};
+  var ikon = String(d.ikon || "").toLowerCase();
+
+  if (d.billede) {
+    m.className += " billede";
+    var img = document.createElement("img");
+    img.src = d.billede;
+    img.alt = "";
+    m.appendChild(img);
+  } else if (ikon && Object.prototype.hasOwnProperty.call(ikoner, ikon)) {
+    m.className += " ikon";
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "currentColor");
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = ikoner[ikon];
+    m.appendChild(svg);
+  } else {
+    m.textContent = d.mærke || standard;
+  }
+  return m;
+}
+
 function bygLinks(id, data, prefiks) {
   var liste = document.getElementById(id);
   data = Array.isArray(data) ? data.filter(function (d) { return d && d.navn && d.url; }) : [];
@@ -27,7 +54,8 @@ function bygLinks(id, data, prefiks) {
     var li = document.createElement("li");
     var a = document.createElement("a");
     a.href = d.url;
-    [["mem", d.mærke || (prefiks + (i + 1))], ["name", d.navn], ["desc", d.beskrivelse || ""]].forEach(function (p) {
+    a.appendChild(mærke(d, prefiks + (i + 1)));
+    [["name", d.navn], ["desc", d.beskrivelse || ""]].forEach(function (p) {
       if (p[0] === "desc" && !p[1]) return;
       var s = document.createElement("span");
       s.className = p[0];
