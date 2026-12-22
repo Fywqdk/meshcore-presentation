@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>epoch.dk</title>
+<meta name="description" content="epoch.dk – epoke, og mine MeshCore-noder i det danske mesh.">
+<meta name="theme-color" content="#0c1210">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%2356ab08' stroke-width='2'%3E%3Cpath d='M8 22 16 9l8 13z'/%3E%3C/g%3E%3Cg fill='%2356ab08'%3E%3Ccircle cx='8' cy='22' r='3.5'/%3E%3Ccircle cx='16' cy='9' r='3.5'/%3E%3Ccircle cx='24' cy='22' r='3.5'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preload" href="fonts/quicksand-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face {
+    font-family: "Quicksand";
+    src: url("fonts/quicksand-latin.woff2") format("woff2");
+    font-weight: 300 700;
+    font-display: swap;
+  }
+
+  :root {
+    --green: #56ab08;          /* samme grøn som epoch.dk */
+    --green-hi: #7fd13a;       /* lysere grøn til lille tekst på mørk baggrund */
+    --green-dim: rgba(86, 171, 8, .28);
+    --bg: #0c1210;
+    --panel: rgba(17, 25, 21, .86);
+    --text: #dde6df;
+    --muted: #8b9b91;
+    --line: rgba(221, 230, 223, .1);
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--bg);
+    /* svagt kortgitter, som et locator-kort */
+    background-image:
+      linear-gradient(rgba(86, 171, 8, .05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(86, 171, 8, .05) 1px, transparent 1px);
+    background-size: 64px 64px;
+    background-attachment: fixed;
+    font-family: "Quicksand", "Century Gothic", "Avenir Next", sans-serif;
+    color: var(--text);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- mesh-netværk i baggrunden ---------- */
+  .mesh {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    opacity: .55;
+  }
+  .mesh .links { stroke: rgba(86, 171, 8, .22); stroke-width: 1; fill: none; }
+  .mesh .nodes circle { fill: #0c1210; stroke: rgba(127, 209, 58, .55); stroke-width: 1.5; }
+  .mesh .ring { fill: none; stroke: var(--green); stroke-width: 1; }
+  .mesh .pkt { fill: var(--green-hi); filter: drop-shadow(0 0 4px var(--green-hi)); }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 54rem;
+    margin: 0 auto;
+    padding: clamp(2.5rem, 7vw, 5rem) clamp(1rem, 4vw, 2rem) 3rem;
+  }
+
+  /* ---------- top ---------- */
+  header { text-align: center; }
+
+  h1 {
+    margin: 0;
+    font-weight: 300;
+    font-size: clamp(3.4rem, 14vw, 7.5rem);
+    line-height: 1;
+    color: var(--green);
+    text-shadow: 0 0 36px rgba(86, 171, 8, .28);
+  }
+
+  /* ordbogsopslaget som et display-kort */
+  figure {
+    position: relative;
+    max-width: 34rem;
+    margin: clamp(2rem, 5vw, 2.75rem) auto 0;
+    padding: 1.25rem 1.5rem 1.2rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    backdrop-filter: blur(6px);
+    text-align: left;
+  }
+  figure::before, figure::after {
+    content: "";
+    position: absolute;
+    width: 12px; height: 12px;
+    border: 2px solid var(--green);
+    opacity: .7;
+  }
+  figure::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; border-top-left-radius: var(--radius); }
+  figure::after  { bottom: -1px; right: -1px; border-left: 0; border-top: 0; border-bottom-right-radius: var(--radius); }
+
+  .entry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem .65rem;
+    margin: 0 0 .6rem;
+    padding-bottom: .6rem;
+    border-bottom: 1px dashed var(--line);
+  }
+  .entry .pair { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; }
+  .entry .word { font-size: 1.25rem; font-weight: 600; }
+  .entry .sep { color: var(--green-hi); }
+  .entry .tag {
+    font-family: var(--mono);
+    font-size: .68rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: .15rem .45rem;
+    border-radius: 4px;
+  }
+  .entry .lang { color: var(--muted); border: 1px solid var(--line); }
+  .entry .cls  { color: var(--green-hi); border: 1px solid var(--green-dim); }
+
+  blockquote { margin: 0; font-size: 1.05rem; }
+
+  figcaption {
+    margin-top: .8rem;
+    font-family: var(--mono);
+    font-size: .72rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  figcaption a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); }
+  figcaption a:hover { color: var(--green-hi); border-color: var(--green-hi); }
+
+  /* LoRa-chirp som skillelinje */
+  .chirp {
+    display: block;
+    width: min(100%, 36rem);
+    height: auto;
+    margin: 2rem auto 0;
+    overflow: visible;
+  }
+  .chirp path {
+    fill: none;
+    stroke: var(--green);
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 3px rgba(86, 171, 8, .6));
+  }
+  .chirp .base { stroke: var(--line); filter: none; stroke-width: 1; }
+  .chirp .scan {
+    stroke-dasharray: 90 1038;
+    stroke: var(--green-hi);
+    stroke-width: 2;
+    animation: scan 4s linear infinite;
+  }
+  @keyframes scan { from { stroke-dashoffset: 1128; } to { stroke-dashoffset: 0; } }
+
+  /* ---------- sektioner ---------- */
+  section { margin-top: clamp(3rem, 7vw, 4rem); }
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    margin: 0 0 1.25rem;
+    font-weight: 500;
+    font-size: 1.15rem;
+    color: var(--text);
+  }
+  h2 .ch {
+    font-family: var(--mono);
+    font-size: .72rem;
+    letter-spacing: .1em;
+    padding: .2rem .5rem;
+    border-radius: 4px;
+    background: var(--green);
+    color: #0c1210;
+    font-weight: 700;
+  }
+  h2::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--green-dim), transparent);
+  }
+
+  /* ---------- node-liste (fold ud) ---------- */
+  .nodes {
+    display: grid;
+    gap: .6rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .node {
+    position: relative;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    backdrop-filter: blur(6px);
+    transition: border-color .25s, box-shadow .25s;
+  }
+  .node:hover { border-color: var(--green-dim); }
+  .node:has(details[open]) {
+    border-color: var(--green-dim);
+    box-shadow: 0 0 0 1px var(--green-dim), 0 12px 32px rgba(0, 0, 0, .35);
+  }
+  /* sigtehjørner, når noden er foldet ud */
+  .node::before, .node::after {
+    content: "";
+    position: absolute;
+    width: 12px; height: 12px;
+    border: 2px solid var(--green);
+    opacity: 0;
+    transition: opacity .25s;
+  }
+  .node:has(details[open])::before, .node:has(details[open])::after { opacity: .7; }
+  .node::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; border-top-left-radius: var(--radius); }
+  .node::after  { bottom: -1px; right: -1px; border-left: 0; border-top: 0; border-bottom-right-radius: var(--radius); }
+
+  .node summary {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    align-items: center;
+    gap: .4rem 1rem;
+    padding: .9rem 1.2rem;
+    cursor: pointer;
+    list-style: none;
+    border-radius: var(--radius);
+  }
+  .node summary::-webkit-details-marker { display: none; }
+  .node summary:focus-visible { outline: 2px solid var(--green-hi); outline-offset: 2px; }
+
+  .node .name {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .node .place {
+    justify-self: end;
+    text-align: right;
+    font-size: .9rem;
+    color: var(--muted);
+  }
+  /* pil der vender, når noden foldes ud */
+  .node .chev {
+    width: 9px; height: 9px;
+    margin: 0 .2rem -.15rem .4rem;
+    border-right: 2px solid var(--green-hi);
+    border-bottom: 2px solid var(--green-hi);
+    transform: translateY(-3px) rotate(45deg);
+    transition: transform .25s;
+  }
+  .node details[open] .chev { transform: translateY(1px) rotate(225deg); }
+
+  .node-body {
+    display: flex;
+    flex-direction: column;
+    gap: .7rem;
+    padding: 0 1.2rem 1.2rem;
+  }
+
+  @media (max-width: 34rem) {
+    .node summary { grid-template-columns: 1fr auto; }
+    .node .name { grid-column: 1; }
+    .node .type { grid-column: 1; grid-row: 2; justify-self: start; }
+    .node .place { display: none; }
+    .node .chev { grid-column: 2; grid-row: 1 / span 2; }
+  }
+
+  .type {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-family: var(--mono);
+    font-size: .68rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: .2rem .5rem;
+    border: 1px solid var(--green-dim);
+    border-radius: 4px;
+    color: var(--green-hi);
+  }
+  /* lille signalstyrke-ikon */
+  .type::before {
+    content: "";
+    width: 11px; height: 9px;
+    background:
+      linear-gradient(currentColor, currentColor) 0 100% / 2px 3px,
+      linear-gradient(currentColor, currentColor) 4.5px 100% / 2px 6px,
+      linear-gradient(currentColor, currentColor) 9px 100% / 2px 9px;
+    background-repeat: no-repeat;
+  }
+
+  .node dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: .3rem .9rem;
+    font-size: .92rem;
+    padding: .7rem 0;
+    border-top: 1px dashed var(--line);
+    border-bottom: 1px dashed var(--line);
+  }
+  .node dt {
+    font-family: var(--mono);
+    font-size: .7rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding-top: .2rem;
+  }
+  .node dd { margin: 0; }
+  /* nøglen står på sin egen linje i kortets fulde bredde */
+  .node dt.wide { grid-column: 1 / -1; padding-top: .45rem; }
+  .node dd.wide { grid-column: 1 / -1; line-height: 1.45; }
+  .node code {
+    font-family: var(--mono);
+    font-size: .82rem;
+    color: var(--green-hi);
+    word-break: break-all;
+  }
+
+  .node .note { margin: 0; font-size: .92rem; color: var(--muted); }
+  .empty { margin: 0; color: var(--muted); }
+
+  .node .view {
+    margin-top: auto;
+    font-family: var(--mono);
+    font-size: .78rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--green-hi);
+    text-decoration: none;
+  }
+  .node .view:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ---------- ressourcer (som hukommelseskanaler på en radio) ---------- */
+  .links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: .75rem;
+  }
+  .links a {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: .15rem 1.1rem;
+    padding: 1rem 1.2rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    backdrop-filter: blur(6px);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color .2s, background-color .2s;
+  }
+  .links a:hover,
+  .links a:focus-visible {
+    border-color: var(--green);
+    background: rgba(86, 171, 8, .08);
+  }
+  .links .mem {
+    grid-row: 1 / span 2;
+    font-family: var(--mono);
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--green-hi);
+    border: 1px solid var(--green-dim);
+    border-radius: 4px;
+    padding: .35rem .5rem;
+  }
+  .links .name { font-weight: 600; font-size: 1.1rem; color: var(--text); }
+  .links .desc { grid-column: 2; color: var(--muted); font-size: .95rem; }
+  .links .arrow {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    color: var(--green-hi);
+    font-size: 1.3rem;
+    transition: transform .2s;
+  }
+  .links a:hover .arrow { transform: translateX(3px); }
+
+  a:focus-visible { outline: 2px solid var(--green-hi); outline-offset: 3px; }
+
+  @media (max-width: 30rem) {
+    .links a { grid-template-columns: auto 1fr; }
+    .links .arrow { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mesh .pkt, .mesh .ring { display: none; }
+    .chirp .scan { animation: none; }
+    .chirp .scan { display: none; }
+  }
+</style>
+</head>
+<body>
+  <!-- dekorativt mesh-netværk: noder, forbindelser og pakker der hopper mellem dem -->
+  <svg class="mesh" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path class="links" d="
+      M90 120 L260 70 M90 120 L180 300 M260 70 L420 180 M260 70 L560 90
+      M420 180 L180 300 M420 180 L350 380 M420 180 L520 330 M180 300 L350 380
+      M180 300 L120 520 M350 380 L520 330 M350 380 L300 600 M560 90 L700 240
+      M560 90 L880 130 M700 240 L520 330 M700 240 L880 130 M700 240 L760 470
+      M520 330 L600 560 M880 130 L1050 220 M1050 220 L960 380 M960 380 L760 470
+      M960 380 L1100 560 M760 470 L600 560 M760 470 L850 650 M600 560 L300 600
+      M600 560 L450 720 M300 600 L120 520 M300 600 L150 720 M120 520 L150 720
+      M450 720 L850 650 M850 650 L1100 560 M850 650 L1000 740 M1100 560 L1000 740" />
+    <g class="nodes">
+      <circle cx="90" cy="120" r="4"/><circle cx="260" cy="70" r="4"/><circle cx="420" cy="180" r="5"/>
+      <circle cx="180" cy="300" r="4"/><circle cx="350" cy="380" r="5"/><circle cx="560" cy="90" r="4"/>
+      <circle cx="700" cy="240" r="6"/><circle cx="520" cy="330" r="4"/><circle cx="880" cy="130" r="5"/>
+      <circle cx="1050" cy="220" r="4"/><circle cx="960" cy="380" r="5"/><circle cx="760" cy="470" r="6"/>
+      <circle cx="600" cy="560" r="4"/><circle cx="300" cy="600" r="5"/><circle cx="120" cy="520" r="4"/>
+      <circle cx="450" cy="720" r="4"/><circle cx="850" cy="650" r="5"/><circle cx="1100" cy="560" r="4"/>
+      <circle cx="1000" cy="740" r="4"/><circle cx="150" cy="720" r="4"/>
+    </g>
+    <!-- repeatere der "sender" -->
+    <circle class="ring" cx="700" cy="240" r="6">
+      <animate attributeName="r" values="6;48" dur="3.2s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values=".7;0" dur="3.2s" repeatCount="indefinite"/>
+    </circle>
+    <circle class="ring" cx="760" cy="470" r="6">
+      <animate attributeName="r" values="6;48" dur="3.2s" begin="1.6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values=".7;0" dur="3.2s" begin="1.6s" repeatCount="indefinite"/>
+    </circle>
+    <circle class="ring" cx="350" cy="380" r="5">
+      <animate attributeName="r" values="5;40" dur="3.8s" begin=".8s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values=".6;0" dur="3.8s" begin=".8s" repeatCount="indefinite"/>
+    </circle>
+    <!-- pakker der hopper fra node til node -->
+    <circle class="pkt" r="3">
+      <animateMotion dur="9s" repeatCount="indefinite" path="M90 120 L180 300 L350 380 L520 330 L700 240 L880 130 L1050 220"/>
+    </circle>
+    <circle class="pkt" r="3">
+      <animateMotion dur="11s" begin="2s" repeatCount="indefinite" path="M150 720 L300 600 L600 560 L760 470 L960 380 L1100 560"/>
+    </circle>
+    <circle class="pkt" r="3">
+      <animateMotion dur="10s" begin="4s" repeatCount="indefinite" path="M260 70 L560 90 L700 240 L760 470 L850 650 L1000 740"/>
+    </circle>
+  </svg>
+
+  <div class="page">
+    <header>
+      <h1>epoch.dk</h1>
+
+      <!-- tre LoRa up-chirps -->
+      <svg class="chirp" viewBox="0 0 600 32" aria-hidden="true">
+        <path class="base" d="M0 16 H600"/>
+        <path d="M0.0 16.0 L1.5 14.9 L3.0 13.7 L4.5 12.5 L6.0 11.4 L7.5 10.2 L9.0 9.1 L10.5 8.1 L12.0 7.1 L13.5 6.3 L15.0 5.5 L16.5 4.9 L18.0 4.4 L19.5 4.1 L21.0 4.0 L22.5 4.1 L24.0 4.4 L25.5 4.9 L27.0 5.6 L28.5 6.6 L30.0 7.7 L31.5 9.1 L33.0 10.6 L34.5 12.2 L36.0 14.0 L37.5 15.9 L39.0 17.7 L40.5 19.6 L42.0 21.4 L43.5 23.1 L45.0 24.6 L46.5 25.9 L48.0 26.9 L49.5 27.6 L51.0 28.0 L52.5 27.9 L54.0 27.5 L55.5 26.7 L57.0 25.5 L58.5 24.0 L60.0 22.1 L61.5 20.0 L63.0 17.7 L64.5 15.3 L66.0 12.9 L67.5 10.6 L69.0 8.6 L70.5 6.8 L72.0 5.4 L73.5 4.4 L75.0 4.0 L76.5 4.2 L78.0 4.9 L79.5 6.2 L81.0 8.0 L82.5 10.3 L84.0 12.8 L85.5 15.6 L87.0 18.4 L88.5 21.1 L90.0 23.6 L91.5 25.6 L93.0 27.1 L94.5 27.9 L96.0 27.9 L97.5 27.2 L99.0 25.8 L100.5 23.7 L102.0 21.1 L103.5 18.1 L105.0 14.9 L106.5 11.8 L108.0 8.9 L109.5 6.6 L111.0 4.9 L112.5 4.1 L114.0 4.2 L115.5 5.2 L117.0 7.1 L118.5 9.8 L120.0 13.0 L121.5 16.5 L123.0 20.0 L124.5 23.1 L126.0 25.7 L127.5 27.4 L129.0 28.0 L130.5 27.5 L132.0 25.9 L133.5 23.4 L135.0 20.1 L136.5 16.4 L138.0 12.6 L139.5 9.1 L141.0 6.3 L142.5 4.5 L144.0 4.0 L145.5 4.8 L147.0 6.8 L148.5 9.9 L150.0 13.7 L151.5 17.8 L153.0 21.7 L154.5 24.9 L156.0 27.1 L157.5 28.0 L159.0 27.4 L160.5 25.3 L162.0 22.0 L163.5 17.9 L165.0 13.6 L166.5 9.5 L168.0 6.3 L169.5 4.4 L171.0 4.1 L172.5 5.4 L174.0 8.3 L175.5 12.3 L177.0 16.9 L178.5 21.3 L180.0 25.0 L181.5 27.4 L183.0 28.0 L184.5 26.7 L186.0 23.8 L187.5 19.6 L189.0 14.8 L190.5 10.2 L192.0 6.5 L193.5 4.4 L195.0 4.2 L196.5 6.0 L198.0 9.6 L199.5 14.3 L200.0 16.0 L201.5 14.9 L203.0 13.7 L204.5 12.5 L206.0 11.4 L207.5 10.2 L209.0 9.1 L210.5 8.1 L212.0 7.1 L213.5 6.3 L215.0 5.5 L216.5 4.9 L218.0 4.4 L219.5 4.1 L221.0 4.0 L222.5 4.1 L224.0 4.4 L225.5 4.9 L227.0 5.6 L228.5 6.6 L230.0 7.7 L231.5 9.1 L233.0 10.6 L234.5 12.2 L236.0 14.0 L237.5 15.9 L239.0 17.7 L240.5 19.6 L242.0 21.4 L243.5 23.1 L245.0 24.6 L246.5 25.9 L248.0 26.9 L249.5 27.6 L251.0 28.0 L252.5 27.9 L254.0 27.5 L255.5 26.7 L257.0 25.5 L258.5 24.0 L260.0 22.1 L261.5 20.0 L263.0 17.7 L264.5 15.3 L266.0 12.9 L267.5 10.6 L269.0 8.6 L270.5 6.8 L272.0 5.4 L273.5 4.4 L275.0 4.0 L276.5 4.2 L278.0 4.9 L279.5 6.2 L281.0 8.0 L282.5 10.3 L284.0 12.8 L285.5 15.6 L287.0 18.4 L288.5 21.1 L290.0 23.6 L291.5 25.6 L293.0 27.1 L294.5 27.9 L296.0 27.9 L297.5 27.2 L299.0 25.8 L300.5 23.7 L302.0 21.1 L303.5 18.1 L305.0 14.9 L306.5 11.8 L308.0 8.9 L309.5 6.6 L311.0 4.9 L312.5 4.1 L314.0 4.2 L315.5 5.2 L317.0 7.1 L318.5 9.8 L320.0 13.0 L321.5 16.5 L323.0 20.0 L324.5 23.1 L326.0 25.7 L327.5 27.4 L329.0 28.0 L330.5 27.5 L332.0 25.9 L333.5 23.4 L335.0 20.1 L336.5 16.4 L338.0 12.6 L339.5 9.1 L341.0 6.3 L342.5 4.5 L344.0 4.0 L345.5 4.8 L347.0 6.8 L348.5 9.9 L350.0 13.7 L351.5 17.8 L353.0 21.7 L354.5 24.9 L356.0 27.1 L357.5 28.0 L359.0 27.4 L360.5 25.3 L362.0 22.0 L363.5 17.9 L365.0 13.6 L366.5 9.5 L368.0 6.3 L369.5 4.4 L371.0 4.1 L372.5 5.4 L374.0 8.3 L375.5 12.3 L377.0 16.9 L378.5 21.3 L380.0 25.0 L381.5 27.4 L383.0 28.0 L384.5 26.7 L386.0 23.8 L387.5 19.6 L389.0 14.8 L390.5 10.2 L392.0 6.5 L393.5 4.4 L395.0 4.2 L396.5 6.0 L398.0 9.6 L399.5 14.3 L400.0 16.0 L401.5 14.9 L403.0 13.7 L404.5 12.5 L406.0 11.4 L407.5 10.2 L409.0 9.1 L410.5 8.1 L412.0 7.1 L413.5 6.3 L415.0 5.5 L416.5 4.9 L418.0 4.4 L419.5 4.1 L421.0 4.0 L422.5 4.1 L424.0 4.4 L425.5 4.9 L427.0 5.6 L428.5 6.6 L430.0 7.7 L431.5 9.1 L433.0 10.6 L434.5 12.2 L436.0 14.0 L437.5 15.9 L439.0 17.7 L440.5 19.6 L442.0 21.4 L443.5 23.1 L445.0 24.6 L446.5 25.9 L448.0 26.9 L449.5 27.6 L451.0 28.0 L452.5 27.9 L454.0 27.5 L455.5 26.7 L457.0 25.5 L458.5 24.0 L460.0 22.1 L461.5 20.0 L463.0 17.7 L464.5 15.3 L466.0 12.9 L467.5 10.6 L469.0 8.6 L470.5 6.8 L472.0 5.4 L473.5 4.4 L475.0 4.0 L476.5 4.2 L478.0 4.9 L479.5 6.2 L481.0 8.0 L482.5 10.3 L484.0 12.8 L485.5 15.6 L487.0 18.4 L488.5 21.1 L490.0 23.6 L491.5 25.6 L493.0 27.1 L494.5 27.9 L496.0 27.9 L497.5 27.2 L499.0 25.8 L500.5 23.7 L502.0 21.1 L503.5 18.1 L505.0 14.9 L506.5 11.8 L508.0 8.9 L509.5 6.6 L511.0 4.9 L512.5 4.1 L514.0 4.2 L515.5 5.2 L517.0 7.1 L518.5 9.8 L520.0 13.0 L521.5 16.5 L523.0 20.0 L524.5 23.1 L526.0 25.7 L527.5 27.4 L529.0 28.0 L530.5 27.5 L532.0 25.9 L533.5 23.4 L535.0 20.1 L536.5 16.4 L538.0 12.6 L539.5 9.1 L541.0 6.3 L542.5 4.5 L544.0 4.0 L545.5 4.8 L547.0 6.8 L548.5 9.9 L550.0 13.7 L551.5 17.8 L553.0 21.7 L554.5 24.9 L556.0 27.1 L557.5 28.0 L559.0 27.4 L560.5 25.3 L562.0 22.0 L563.5 17.9 L565.0 13.6 L566.5 9.5 L568.0 6.3 L569.5 4.4 L571.0 4.1 L572.5 5.4 L574.0 8.3 L575.5 12.3 L577.0 16.9 L578.5 21.3 L580.0 25.0 L581.5 27.4 L583.0 28.0 L584.5 26.7 L586.0 23.8 L587.5 19.6 L589.0 14.8 L590.5 10.2 L592.0 6.5 L593.5 4.4 L595.0 4.2 L596.5 6.0 L598.0 9.6 L599.5 14.3"/>
+        <path class="scan" d="M0.0 16.0 L1.5 14.9 L3.0 13.7 L4.5 12.5 L6.0 11.4 L7.5 10.2 L9.0 9.1 L10.5 8.1 L12.0 7.1 L13.5 6.3 L15.0 5.5 L16.5 4.9 L18.0 4.4 L19.5 4.1 L21.0 4.0 L22.5 4.1 L24.0 4.4 L25.5 4.9 L27.0 5.6 L28.5 6.6 L30.0 7.7 L31.5 9.1 L33.0 10.6 L34.5 12.2 L36.0 14.0 L37.5 15.9 L39.0 17.7 L40.5 19.6 L42.0 21.4 L43.5 23.1 L45.0 24.6 L46.5 25.9 L48.0 26.9 L49.5 27.6 L51.0 28.0 L52.5 27.9 L54.0 27.5 L55.5 26.7 L57.0 25.5 L58.5 24.0 L60.0 22.1 L61.5 20.0 L63.0 17.7 L64.5 15.3 L66.0 12.9 L67.5 10.6 L69.0 8.6 L70.5 6.8 L72.0 5.4 L73.5 4.4 L75.0 4.0 L76.5 4.2 L78.0 4.9 L79.5 6.2 L81.0 8.0 L82.5 10.3 L84.0 12.8 L85.5 15.6 L87.0 18.4 L88.5 21.1 L90.0 23.6 L91.5 25.6 L93.0 27.1 L94.5 27.9 L96.0 27.9 L97.5 27.2 L99.0 25.8 L100.5 23.7 L102.0 21.1 L103.5 18.1 L105.0 14.9 L106.5 11.8 L108.0 8.9 L109.5 6.6 L111.0 4.9 L112.5 4.1 L114.0 4.2 L115.5 5.2 L117.0 7.1 L118.5 9.8 L120.0 13.0 L121.5 16.5 L123.0 20.0 L124.5 23.1 L126.0 25.7 L127.5 27.4 L129.0 28.0 L130.5 27.5 L132.0 25.9 L133.5 23.4 L135.0 20.1 L136.5 16.4 L138.0 12.6 L139.5 9.1 L141.0 6.3 L142.5 4.5 L144.0 4.0 L145.5 4.8 L147.0 6.8 L148.5 9.9 L150.0 13.7 L151.5 17.8 L153.0 21.7 L154.5 24.9 L156.0 27.1 L157.5 28.0 L159.0 27.4 L160.5 25.3 L162.0 22.0 L163.5 17.9 L165.0 13.6 L166.5 9.5 L168.0 6.3 L169.5 4.4 L171.0 4.1 L172.5 5.4 L174.0 8.3 L175.5 12.3 L177.0 16.9 L178.5 21.3 L180.0 25.0 L181.5 27.4 L183.0 28.0 L184.5 26.7 L186.0 23.8 L187.5 19.6 L189.0 14.8 L190.5 10.2 L192.0 6.5 L193.5 4.4 L195.0 4.2 L196.5 6.0 L198.0 9.6 L199.5 14.3 L200.0 16.0 L201.5 14.9 L203.0 13.7 L204.5 12.5 L206.0 11.4 L207.5 10.2 L209.0 9.1 L210.5 8.1 L212.0 7.1 L213.5 6.3 L215.0 5.5 L216.5 4.9 L218.0 4.4 L219.5 4.1 L221.0 4.0 L222.5 4.1 L224.0 4.4 L225.5 4.9 L227.0 5.6 L228.5 6.6 L230.0 7.7 L231.5 9.1 L233.0 10.6 L234.5 12.2 L236.0 14.0 L237.5 15.9 L239.0 17.7 L240.5 19.6 L242.0 21.4 L243.5 23.1 L245.0 24.6 L246.5 25.9 L248.0 26.9 L249.5 27.6 L251.0 28.0 L252.5 27.9 L254.0 27.5 L255.5 26.7 L257.0 25.5 L258.5 24.0 L260.0 22.1 L261.5 20.0 L263.0 17.7 L264.5 15.3 L266.0 12.9 L267.5 10.6 L269.0 8.6 L270.5 6.8 L272.0 5.4 L273.5 4.4 L275.0 4.0 L276.5 4.2 L278.0 4.9 L279.5 6.2 L281.0 8.0 L282.5 10.3 L284.0 12.8 L285.5 15.6 L287.0 18.4 L288.5 21.1 L290.0 23.6 L291.5 25.6 L293.0 27.1 L294.5 27.9 L296.0 27.9 L297.5 27.2 L299.0 25.8 L300.5 23.7 L302.0 21.1 L303.5 18.1 L305.0 14.9 L306.5 11.8 L308.0 8.9 L309.5 6.6 L311.0 4.9 L312.5 4.1 L314.0 4.2 L315.5 5.2 L317.0 7.1 L318.5 9.8 L320.0 13.0 L321.5 16.5 L323.0 20.0 L324.5 23.1 L326.0 25.7 L327.5 27.4 L329.0 28.0 L330.5 27.5 L332.0 25.9 L333.5 23.4 L335.0 20.1 L336.5 16.4 L338.0 12.6 L339.5 9.1 L341.0 6.3 L342.5 4.5 L344.0 4.0 L345.5 4.8 L347.0 6.8 L348.5 9.9 L350.0 13.7 L351.5 17.8 L353.0 21.7 L354.5 24.9 L356.0 27.1 L357.5 28.0 L359.0 27.4 L360.5 25.3 L362.0 22.0 L363.5 17.9 L365.0 13.6 L366.5 9.5 L368.0 6.3 L369.5 4.4 L371.0 4.1 L372.5 5.4 L374.0 8.3 L375.5 12.3 L377.0 16.9 L378.5 21.3 L380.0 25.0 L381.5 27.4 L383.0 28.0 L384.5 26.7 L386.0 23.8 L387.5 19.6 L389.0 14.8 L390.5 10.2 L392.0 6.5 L393.5 4.4 L395.0 4.2 L396.5 6.0 L398.0 9.6 L399.5 14.3 L400.0 16.0 L401.5 14.9 L403.0 13.7 L404.5 12.5 L406.0 11.4 L407.5 10.2 L409.0 9.1 L410.5 8.1 L412.0 7.1 L413.5 6.3 L415.0 5.5 L416.5 4.9 L418.0 4.4 L419.5 4.1 L421.0 4.0 L422.5 4.1 L424.0 4.4 L425.5 4.9 L427.0 5.6 L428.5 6.6 L430.0 7.7 L431.5 9.1 L433.0 10.6 L434.5 12.2 L436.0 14.0 L437.5 15.9 L439.0 17.7 L440.5 19.6 L442.0 21.4 L443.5 23.1 L445.0 24.6 L446.5 25.9 L448.0 26.9 L449.5 27.6 L451.0 28.0 L452.5 27.9 L454.0 27.5 L455.5 26.7 L457.0 25.5 L458.5 24.0 L460.0 22.1 L461.5 20.0 L463.0 17.7 L464.5 15.3 L466.0 12.9 L467.5 10.6 L469.0 8.6 L470.5 6.8 L472.0 5.4 L473.5 4.4 L475.0 4.0 L476.5 4.2 L478.0 4.9 L479.5 6.2 L481.0 8.0 L482.5 10.3 L484.0 12.8 L485.5 15.6 L487.0 18.4 L488.5 21.1 L490.0 23.6 L491.5 25.6 L493.0 27.1 L494.5 27.9 L496.0 27.9 L497.5 27.2 L499.0 25.8 L500.5 23.7 L502.0 21.1 L503.5 18.1 L505.0 14.9 L506.5 11.8 L508.0 8.9 L509.5 6.6 L511.0 4.9 L512.5 4.1 L514.0 4.2 L515.5 5.2 L517.0 7.1 L518.5 9.8 L520.0 13.0 L521.5 16.5 L523.0 20.0 L524.5 23.1 L526.0 25.7 L527.5 27.4 L529.0 28.0 L530.5 27.5 L532.0 25.9 L533.5 23.4 L535.0 20.1 L536.5 16.4 L538.0 12.6 L539.5 9.1 L541.0 6.3 L542.5 4.5 L544.0 4.0 L545.5 4.8 L547.0 6.8 L548.5 9.9 L550.0 13.7 L551.5 17.8 L553.0 21.7 L554.5 24.9 L556.0 27.1 L557.5 28.0 L559.0 27.4 L560.5 25.3 L562.0 22.0 L563.5 17.9 L565.0 13.6 L566.5 9.5 L568.0 6.3 L569.5 4.4 L571.0 4.1 L572.5 5.4 L574.0 8.3 L575.5 12.3 L577.0 16.9 L578.5 21.3 L580.0 25.0 L581.5 27.4 L583.0 28.0 L584.5 26.7 L586.0 23.8 L587.5 19.6 L589.0 14.8 L590.5 10.2 L592.0 6.5 L593.5 4.4 L595.0 4.2 L596.5 6.0 L598.0 9.6 L599.5 14.3"/>
+      </svg>
+
+      <figure>
+        <p class="entry">
+          <span class="pair"><span class="word" lang="en">epoch</span><span class="tag lang">eng.</span></span>
+          <span class="sep" aria-hidden="true">→</span>
+          <span class="pair"><span class="word">epoke</span><span class="tag cls">substantiv</span></span>
+        </p>
+        <blockquote>
+          længere, afgrænset periode (i historien) med et bestemt særpræg
+          eller præget af betydningsfulde begivenheder
+        </blockquote>
+        <figcaption>
+          — <a href="https://ordnet.dk/ddo/ordbog?query=epoke" rel="noopener">Den Danske Ordbog</a>
+        </figcaption>
+      </figure>
+    </header>
+
+    <section aria-labelledby="noder">
+      <h2 id="noder"><span class="ch">CH 01</span>Mine noder</h2>
+
+      <!-- Noderne står i nodes.js, én linje pr. node. Kortene bygges herunder. -->
+      <ul class="nodes" id="nodes"></ul>
+      <noscript><p class="empty">Slå JavaScript til for at se noderne.</p></noscript>
+    </section>
+
+    <section aria-labelledby="ressourcer">
+      <h2 id="ressourcer"><span class="ch">CH 02</span>Danske ressourcer</h2>
+      <!-- Linkene står i ressourcer.js -->
+      <ul class="links" id="ressourcer-liste"></ul>
+    </section>
+
+    <section aria-labelledby="projekter">
+      <h2 id="projekter"><span class="ch">CH 03</span>Mine projekter</h2>
+      <!-- Projekterne står i projekter.js -->
+      <ul class="links" id="projekter-liste"></ul>
+    </section>
+
+  </div>
+  <script>
+    // listerne hentes frisk ved hvert besøg, så rettelser vises med det samme
+    (function () {
+      var filer = ["nodes.js", "ressourcer.js", "projekter.js"];
+      var mangler = filer.length;
+      filer.forEach(function (fil) {
+        var s = document.createElement("script");
+        s.src = fil + "?v=" + Date.now();
+        s.onload = s.onerror = function () { if (--mangler === 0) bygAlt(); };
+        document.body.appendChild(s);
+      });
+    })();
+
+    function bygAlt() {
+      byg();
+      bygLinks("ressourcer-liste", typeof RESSOURCER !== "undefined" ? RESSOURCER : [], "M");
+      bygLinks("projekter-liste", typeof PROJEKTER !== "undefined" ? PROJEKTER : [], "P");
+    }
+
+    // links-lister (ressourcer og projekter); en tom liste skjuler hele sektionen
+    function bygLinks(id, data, prefiks) {
+      var liste = document.getElementById(id);
+      data = Array.isArray(data) ? data.filter(function (d) { return d && d.navn && d.url; }) : [];
+      if (!data.length) { liste.closest("section").hidden = true; return; }
+      data.forEach(function (d, i) {
+        var li = document.createElement("li");
+        var a = document.createElement("a");
+        a.href = d.url;
+        [["mem", d.mærke || (prefiks + (i + 1))], ["name", d.navn], ["desc", d.beskrivelse || ""]].forEach(function (p) {
+          if (p[0] === "desc" && !p[1]) return;
+          var s = document.createElement("span");
+          s.className = p[0];
+          s.textContent = p[1];
+          a.appendChild(s);
+        });
+        var pil = document.createElement("span");
+        pil.className = "arrow";
+        pil.setAttribute("aria-hidden", "true");
+        pil.textContent = "→";
+        a.appendChild(pil);
+        li.appendChild(a);
+        liste.appendChild(li);
+      });
+    }
+
+    function byg() {
+      var liste = document.getElementById("nodes");
+      var noder = (typeof NODER !== "undefined" && Array.isArray(NODER)) ? NODER : [];
+
+      // felter med fast plads på kortet; alle andre felter vises som ekstra linjer
+      var faste = ["navn", "type", "placering", "hardware", "nøgle", "note", "ekstra"];
+
+      function el(tag, cls, tekst) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (tekst != null) e.textContent = tekst;
+        return e;
+      }
+      function label(k) { return k.charAt(0).toUpperCase() + k.slice(1); }
+
+      if (!noder.length) {
+        liste.replaceWith(el("p", "empty", "Ingen noder endnu."));
+        return;
+      }
+
+      noder.forEach(function (n) {
+        if (!n || !n.navn) return;
+        var noegle = String(n["nøgle"] || "").trim();
+        var li = el("li", "node");
+        var details = el("details");
+        var summary = el("summary");
+        summary.appendChild(el("h3", "name", n.navn));
+        summary.appendChild(n.type ? el("span", "type", n.type) : el("span"));
+        summary.appendChild(el("span", "place", n.placering || ""));
+        var chev = el("span", "chev");
+        chev.setAttribute("aria-hidden", "true");
+        summary.appendChild(chev);
+        details.appendChild(summary);
+        var body = el("div", "node-body");
+        details.appendChild(body);
+        li.appendChild(details);
+
+        var felter = [["Placering", n.placering], ["Hardware", n.hardware]];
+        Object.keys(n).forEach(function (k) {
+          if (faste.indexOf(k.toLowerCase()) === -1) felter.push([label(k), n[k]]);
+        });
+        if (n.ekstra) Object.keys(n.ekstra).forEach(function (k) { felter.push([label(k), n.ekstra[k]]); });
+        if (noegle) felter.push(["Nøgle", noegle, true]);
+
+        var dl = el("dl");
+        felter.forEach(function (f) {
+          if (f[1] == null || f[1] === "") return;
+          dl.appendChild(el("dt", f[2] ? "wide" : null, f[0]));
+          var dd = el("dd", f[2] ? "wide" : null);
+          if (f[2]) dd.appendChild(el("code", null, String(f[1]))); else dd.textContent = String(f[1]);
+          dl.appendChild(dd);
+        });
+        if (dl.children.length) body.appendChild(dl);
+
+        if (n.note) body.appendChild(el("p", "note", n.note));
+
+        if (/^[0-9a-f]{64}$/i.test(noegle)) {
+          var a = el("a", "view", "Se på MeshView →");
+          a.href = "https://meshview.dk/#/nodes/" + noegle.toLowerCase();
+          body.appendChild(a);
+        }
+
+        liste.appendChild(li);
+      });
+    }
+  </script>
+</body>
+</html>
