@@ -4,7 +4,7 @@ En lille, statisk side til at vise dine MeshCore-noder, gode ressourcer og dine 
 
 *A small static page for showing your MeshCore nodes, useful links and your own MeshCore projects. The page and comments are in Danish.*
 
-- Ingen build-trin, ingen afhængigheder: bare HTML, CSS og lidt JavaScript.
+- Ingen build-trin, ingen afhængigheder: bare HTML, CSS og lidt JavaScript, i hver sin fil.
 - Fonten (Quicksand) ligger med på siden, så der hentes intet fra Google eller andre, og der er ingen cookies eller tracking.
 - Indholdet står i tre små listefiler, så du aldrig behøver at røre ved HTML'en for at opdatere det.
 
@@ -12,7 +12,9 @@ En lille, statisk side til at vise dine MeshCore-noder, gode ressourcer og dine 
 
 | Fil | Indhold |
 | --- | --- |
-| `index.html` | Selve siden: layout, design og koden der bygger listerne. |
+| `index.html` | Selve siden: titel, ordbogsopslag og sektionerne. |
+| `style.css` | Design og layout: farver, font, kort og foldeliste. |
+| `side.js` | Henter de tre lister og bygger dem på siden. |
 | `nodes.js` | Dine noder, vist som en foldeliste under **CH 01**. |
 | `ressourcer.js` | Links under **CH 02**, fx gode danske MeshCore-sider. |
 | `projekter.js` | Dine projekter under **CH 03**, fx repos på GitHub. |
@@ -54,7 +56,7 @@ Fælles for alle tre: husk komma efter hver linje, og sæt `//` foran en linje f
 
 ## Udgiv siden
 
-Upload `index.html`, de tre listefiler og mappen `fonts/` til dit webhotel, eller slå GitHub Pages til for repoet (Settings → Pages). Siden kan også åbnes direkte fra disken.
+Upload `index.html`, `style.css`, `side.js`, de tre listefiler og mappen `fonts/` til dit webhotel, eller slå GitHub Pages til for repoet (Settings → Pages). Siden kan også åbnes direkte fra disken.
 
 ## Licens
 
