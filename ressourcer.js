@@ -6,7 +6,7 @@
 //   beskrivelse  en kort forklaring (valgfri)
 //   ikon         et ikon fra ikoner.js til mærket til venstre (valgfri):
 //                github, discord, facebook, youtube, instagram, mastodon,
-//                web, wiki, kort, radio, mesh, kode
+//                theta, web, wiki, kort, radio, mesh, kode
 //   billede      dit eget billede til mærket, fx "ikoner/logo.png" (valgfri)
 //   mærke        en kort tekst til mærket (valgfri, ellers M1, M2, ...)
 //

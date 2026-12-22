@@ -47,7 +47,7 @@ const PROJEKTER = [
 
 - `navn` og `url` er påkrævet, `beskrivelse` er valgfri.
 - Mærket til venstre kan være et ikon, et billede eller en kort tekst:
-  - `ikon: "github"` bruger et ikon fra `ikoner.js`: github, discord, facebook, youtube, instagram, mastodon, web, wiki, kort, radio, mesh eller kode. Ikonet får sidens grønne farve.
+  - `ikon: "github"` bruger et ikon fra `ikoner.js`: github, discord, facebook, youtube, instagram, mastodon, theta, web, wiki, kort, radio, mesh eller kode. Ikonet får sidens grønne farve.
   - `billede: "ikoner/logo.png"` bruger dit eget billede i dets egne farver.
   - `mærke: "GH"` viser en kort tekst. Uden nogen af delene bliver mærket M1, M2 … og P1, P2 ….
 - Flere ikoner kan tilføjes i `ikoner.js`: kopiér `d="…"` fra en SVG på [Simple Icons](https://simpleicons.org) og tilføj en linje.
