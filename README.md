@@ -55,3 +55,7 @@ Fælles for alle tre: husk komma efter hver linje, og sæt `//` foran en linje f
 ## Udgiv siden
 
 Upload `index.html`, de tre listefiler og mappen `fonts/` til dit webhotel, eller slå GitHub Pages til for repoet (Settings → Pages). Siden kan også åbnes direkte fra disken.
+
+## Licens
+
+Koden er udgivet under [MIT-licensen](LICENSE), så du frit må bruge, ændre og dele den. Fonten Quicksand i `fonts/` har sin egen licens, [SIL Open Font License 1.1](fonts/OFL.txt).
