@@ -59,6 +59,8 @@ Fælles for alle tre: husk komma efter hver linje, og sæt `//` foran en linje f
 
 Øverst i `index.html` står titlen (`epoch.dk`) og ordbogsopslaget. Ret dem til dit eget domæne, eller fjern `<figure>`-blokken, hvis du ikke vil have et opslag. Overskrifterne på sektionerne (CH 01–03) står også i `index.html`.
 
+Når du ændrer `style.css` eller `side.js`, så hæv versionsnummeret (`?v=2`) ud for dem i `index.html`. Ellers kan besøgende blive ved med at se den gamle udgave fra deres browsers cache. Listefilerne hentes altid frisk og har ikke brug for det.
+
 ## Udgiv siden
 
 Upload `index.html`, `style.css`, `side.js`, `ikoner.js`, de tre listefiler og mappen `fonts/` til dit webhotel, eller slå GitHub Pages til for repoet (Settings → Pages). Siden kan også åbnes direkte fra disken.
